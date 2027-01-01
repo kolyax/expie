@@ -1,0 +1,1692 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAW-01 // Пульт наблюдения Експи</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #161920;
+      --panel-2: #1d222b;
+      --border: #2a313d;
+      --text: #e6ebf2;
+      --muted: #8b95a5;
+      --accent: #f5b942;
+      --accent-dim: rgba(245, 185, 66, 0.14);
+      --user-bg: #222936;
+      --bot-bg: #1c2620;
+      --manual-bg: #2a2417;
+      --sys-bg: #251c22;
+      --danger: #e05a5a;
+      --ok: #38c172;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 320px;
+      min-width: 250px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+    .sidebar-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.3px;
+      color: var(--accent);
+    }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ok);
+      display: inline-block;
+      margin-right: 6px;
+    }
+    .status-dot.offline { background: var(--danger); }
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .chat-item {
+      padding: 11px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      margin-bottom: 6px;
+      background: transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .chat-item:hover { background: var(--panel-2); }
+    .chat-item.active {
+      background: var(--accent-dim);
+      border-color: rgba(245, 185, 66, 0.45);
+    }
+    .chat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .chat-title {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-time {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .chat-preview {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-nudge-timer {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 10.5px;
+    }
+    .initiative-timer {
+      margin-top: 4px;
+      color: var(--accent);
+      font-size: 12px;
+    }
+    .initiative-timer[hidden] { display: none; }
+    .chat-meta {
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .pill-paused {
+      background: rgba(224, 90, 90, 0.18);
+      color: #ff9c9c;
+      border: 1px solid rgba(224, 90, 90, 0.45);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .pill-mode {
+      background: rgba(245, 185, 66, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(245, 185, 66, 0.35);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar-title {
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .topbar-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .prompt-bar {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: #13161c;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .prompt-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .prompt-desc {
+      font-size: 12px;
+      color: var(--muted);
+      flex: 1;
+      min-width: 220px;
+    }
+    .custom-prompt-box {
+      display: none;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .custom-prompt-box.visible {
+      display: flex;
+    }
+    .custom-prompt-box textarea {
+      min-height: 58px;
+      font-size: 13px;
+    }
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: #455064; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-accent {
+      background: var(--accent);
+      color: #141414;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .btn-accent:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-stop {
+      background: rgba(224, 90, 90, 0.16);
+      color: #ff9c9c;
+      border-color: rgba(224, 90, 90, 0.5);
+      font-weight: 600;
+    }
+    .btn-resume {
+      background: rgba(56, 193, 114, 0.18);
+      color: #7ee8a8;
+      border-color: rgba(56, 193, 114, 0.5);
+      font-weight: 600;
+    }
+    .btn-danger {
+      color: #ff9c9c;
+      border-color: rgba(224, 90, 90, 0.4);
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .empty-state {
+      margin: auto;
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      line-height: 1.42;
+      font-size: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .message-image {
+      display: block;
+      max-width: min(100%, 520px);
+      max-height: 420px;
+      margin-top: 8px;
+      border-radius: 8px;
+      object-fit: contain;
+    }
+    .message-video {
+      display: block;
+      max-width: min(100%, 520px);
+      max-height: 420px;
+      margin-top: 8px;
+      border-radius: 8px;
+    }
+    .delete-telegram-btn {
+      margin-top: 8px;
+      padding: 4px 8px;
+      color: #ffb4b4;
+      background: transparent;
+      border: 1px solid #704545;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .msg.message {
+      align-self: flex-start;
+      background: var(--user-bg);
+    }
+    .msg.reply {
+      align-self: flex-end;
+      background: var(--bot-bg);
+      border-color: #2c4234;
+    }
+    .msg.proactive_message   {
+      align-self: flex-end;
+      background: #212232;
+      border-color: #182a7d;
+    }
+    .msg.manual {
+      align-self: flex-end;
+      background: var(--manual-bg);
+      border-color: #5b4923;
+    }
+
+    .msg.system {
+      align-self: center;
+      max-width: 90%;
+      background: var(--sys-bg);
+      border-color: #4a2d3d;
+      color: #e4b6cf;
+      font-size: 12.5px;
+      text-align: center;
+    }
+     .msg.filter_toggle {
+      align-self: center;
+      max-width: 90%;
+      background: var(--sys-bg);
+      border-color: #4a2d3d;
+      color: #e4b6cf;
+      font-size: 12.5px;
+      text-align: center;
+    }
+      .msg.initiative_toggle {
+      align-self: center;
+      max-width: 90%;
+      background: var(--sys-bg);
+      border-color: #274064;
+      color: #ffffff;
+      font-size: 12.5px;
+      text-align: center;
+    }
+      .msg.ai_pause_toggle {
+      align-self: center;
+      max-width: 90%;
+      background: var(--sys-bg);
+      border-color: #4a2d3d;
+      color: #d7d7d7;
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+      .msg.manual_nudge_test {
+      align-self: center;
+      max-width: 90%;
+      background: var(--sys-bg);
+      border-color: #4a2d3d;
+      color: #e4b6cf;
+      font-size: 12.5px;
+      text-align: center;
+    }
+      .msg.prompt_change {
+      align-self: center;
+      max-width: 90%;
+      background: var(--sys-bg);
+      border-color: #4a2d3d;
+      color: #e4b6cf;
+      font-size: 12.5px;
+      text-align: center;
+    }
+      .msg.inactivity_prompt {
+      align-self: center;
+      max-width: 90%;
+      background: var(--sys-bg);
+      border-color: #4a2d3d;
+      color: #e4b6cf;
+      font-size: 12.5px;
+      text-align: center;
+    }
+     .msg.dialog_ended {
+      align-self: center;
+      max-width: 90%;
+      background: var(--sys-bg);
+      border-color: #4a2d3d;
+      color: #e4b6cf;
+      font-size: 12.5px;
+      text-align: center;
+    }
+    .msg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--accent);
+      margin-left: 6px;
+    }
+    .composer {
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .composer-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    textarea, input[type="number"], input[type="text"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+    }
+    textarea {
+      flex: 1;
+      resize: vertical;
+      min-height: 46px;
+      max-height: 240px;
+    }
+    textarea:focus, input:focus, select:focus { border-color: var(--accent); }
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 84px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 60;
+      max-width: 360px;
+      pointer-events: none;
+    }
+    .notify-toast {
+      pointer-events: auto;
+      background: #1b212c;
+      border: 1px solid rgba(245, 185, 66, 0.55);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      border-radius: 11px;
+      padding: 11px 13px;
+      font-size: 13px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: toastIn 0.2s ease-out;
+    }
+    .notify-toast-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--accent);
+      font-size: 12px;
+    }
+    .notify-toast-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Drawer для всех настроек на лету */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.72);
+      display: none;
+      justify-content: flex-end;
+      z-index: 40;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(640px, 96vw);
+      height: 100%;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .drawer-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: #12151b;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .field label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field textarea {
+      width: 100%;
+    }
+    .drawer-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: #13161c;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .toast {
+      font-size: 12px;
+      color: var(--ok);
+    }
+
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 16, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .auth-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      width: 340px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (max-width: 760px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: 30vh; border-right: none; border-bottom: 1px solid var(--border); }
+      .main { height: 70vh; }
+      .msg { max-width: 90%; }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-stack" id="toastStack"></div>
+
+  <div class="auth-overlay" id="authOverlay">
+    <div class="auth-box">
+      <div class="brand">SAW-01 // Доступ в пульт</div>
+      <div style="font-size:13px;color:var(--muted);">Введи <code>WEB_ADMIN_TOKEN</code>, чтобы смотреть диалоги и управлять Експи.</div>
+      <input type="password" id="tokenInput" placeholder="Токен доступа..." />
+      <button class="btn btn-accent" onclick="saveToken()">Войти</button>
+    </div>
+  </div>
+  
+  <div class="drawer-backdrop" id="settingsDrawer" onclick="onDrawerBackdropClick(event)">
+    <div class="drawer">
+      <div class="drawer-header">
+        <div>
+          <div class="brand">Настройки Експи на лету</div>
+          <div style="font-size:11.5px;color:var(--muted);">Изменения сохраняются в SQLite и сразу работают для следующих ответов</div>
+        </div>
+        <button class="btn" onclick="closeSettingsDrawer()">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="card">
+          <div class="card-title">Параметры генерации и памяти</div>
+          <div class="field">
+            <label for="cfgModels">Модели Gemini в порядке приоритета (через запятую)</label>
+            <textarea id="cfgModels" style="min-height:58px;font-size:12.5px;"></textarea>
+            <div style="font-size:11.5px;color:var(--muted);">Если модель исчерпала квоту или недоступна, Експи попробует следующую.</div>
+          </div>
+          <div class="grid-3">
+            <div class="field">
+              <label for="cfgTemp">Temperature (0–2)</label>
+              <input type="number" id="cfgTemp" step="0.05" min="0" max="2" />
+            </div>
+            <div class="field">
+              <label for="cfgTokens">Max tokens (32–2048)</label>
+              <input type="number" id="cfgTokens" step="10" min="32" max="2048" />
+            </div>
+            <div class="field">
+              <label for="cfgMemory">Память диалога (1–50)</label>
+              <input type="number" id="cfgMemory" step="1" min="1" max="50" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Базовый системный промпт (BASE_PERSONA_CORE)</div>
+          <div class="field">
+            <textarea id="cfgBaseCore" style="min-height:170px;font-size:12.5px;"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Инструкции пресетов по режимам</div>
+          <div class="field" style="display:flex;justify-content:flex-end;">
+            <button class="btn" type="button" onclick="addPromptPreset()">＋ Добавить пресет</button>
+          </div>
+          <div class="field">
+            <label for="presetEditSelect">Выбери пресет для редактирования:</label>
+            <select id="presetEditSelect" onchange="onPresetEditChanged()"></select>
+          </div>
+          <div class="field">
+            <label for="cfgPresetLabel">Название режима</label>
+            <input type="text" id="cfgPresetLabel" />
+          </div>
+          <div class="field">
+            <label for="cfgPresetDesc">Краткое описание</label>
+            <input type="text" id="cfgPresetDesc" />
+          </div>
+          <div class="field">
+            <label for="cfgPresetInstructions">Инструкция режима (добавляется к базовому промпту)</label>
+            <textarea id="cfgPresetInstructions" style="min-height:130px;font-size:12.5px;"></textarea>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Дополнительные системные промпты</div>
+          <div class="field">
+            <label for="systemPromptSelect">Промпт функции:</label>
+            <select id="systemPromptSelect" onchange="onSystemPromptChanged()"></select>
+          </div>
+          <div class="field">
+            <textarea id="systemPromptText" style="min-height:150px;font-size:12.5px;"></textarea>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);">Базовая персона и режимы редактируются выше. Здесь настраиваются модерация, инициатива, ролевые действия и другие служебные инструкции.</div>
+        </div>
+      </div>
+      <div class="drawer-footer">
+        <span class="toast" id="settingsStatus"></span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" onclick="closeSettingsDrawer()">Закрыть</button>
+          <button class="btn btn-accent" id="saveAllSettingsBtn" onclick="saveRuntimeSettings()">Сохранить всё на лету</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand"><span class="status-dot" id="liveDot"></span>SAW-01 // Пульт</div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn" onclick="openSettingsDrawer()" title="Все настройки и промпты">⚙ Настройки</button>
+        <button class="btn" onclick="refreshAll()" title="Обновить вручную">↻</button>
+        <button class="btn" onclick="logout()" title="Выйти и удалить сохранённый токен">Выйти</button>
+      </div>
+    </div>
+    <div class="chat-list" id="userList"></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="topbar-title" id="userTitle">Выбери чат слева</div>
+        <div class="topbar-sub" id="userSub">Личная история пользователя, его режим и управление ответами</div>
+        <div class="initiative-timer" id="initiativeTimer" hidden></div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" onclick="openSettingsDrawer()">⚙ Промпты и параметры</button>
+        <button class="btn btn-accent" onclick="sendGlobalAnnouncement()">📢 Глобальное оповещение</button>
+        <button class="btn btn-danger" id="filterToggleBtn" onclick="toggleUserFilter()" disabled>🚫 Запретить фильтрацию</button>
+        <button class="btn btn-danger" id="initiativeToggleBtn" onclick="toggleInitiative()" disabled>🚫 Запретить инициативу</button>
+        <button class="btn" id="nudgeNowBtn" onclick="triggerNudgeNow()" title="Проверить инициативу прямо сейчас" disabled>⚡ Пнуть сейчас</button>
+        <button class="btn btn-stop" id="toggleAiBtn" onclick="toggleAiPause()" disabled>Stop AI in chat</button>
+        <button class="btn btn-danger" id="clearBtn" onclick="clearSelectedContext()" disabled>Завершить диалог</button>
+        <button class="btn btn-danger" id="clearstBtn" onclick="clearstSelectedContext()" disabled>Завершить диалог(тихо)</button>
+      </div>
+    </div>
+
+    <div class="prompt-bar">
+      <div class="prompt-row">
+        <label for="promptModeSelect" style="font-size:12.5px;color:var(--muted);">Личный режим юзера:</label>
+        <select id="promptModeSelect" onchange="onPromptModeChanged()" disabled></select>
+        <div class="prompt-desc" id="promptDesc">Выбери чат, чтобы настроить личный режим пользователя.</div>
+        <button class="btn" id="savePromptBtn" onclick="savePromptConfig()" disabled>Сохранить режим</button>
+      </div>
+      <div class="custom-prompt-box" id="customPromptBox">
+        <textarea id="customPromptInput" placeholder="Свой промпт для этого пользователя..." disabled></textarea>
+        <button class="btn btn-accent" id="saveCustomPromptBtn" onclick="savePromptConfig()" disabled>Применить</button>
+      </div>
+    </div>
+
+    <div class="messages" id="messagesBox">
+      <div class="empty-state">Выбери любой диалог из списка слева, чтобы читать переписку в реальном времени.</div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-row">
+        <textarea id="replyInput" placeholder="Написать пользователю от имени Експи... (например: *фыркнул и скрестил лапы* Ну чё тебе?)" disabled></textarea>
+        <input type="file" id="uploadImageInput" accept="image/*" hidden onchange="showSelectedImage()" />
+        <button class="btn" id="uploadImageBtn" onclick="document.getElementById('uploadImageInput').click()" disabled>📎 Фото с ПК</button>
+        <input type="file" id="uploadVideoInput" accept="video/*" hidden onchange="showSelectedVideo()" />
+        <button class="btn" id="uploadVideoBtn" onclick="document.getElementById('uploadVideoInput').click()" disabled>🎬 Видео с ПК</button>
+        <select id="imgSelect" disabled title="Прикрепить картинку Експи">
+          <option value="">Без фото</option>
+          <option value="1">IMG 1</option>
+          <option value="2">IMG 2</option>
+          <option value="3">IMG 3</option>
+          <option value="4">IMG 4</option>
+          <option value="5">IMG 5</option>
+        </select>
+        <button class="btn btn-accent" id="sendBtn" onclick="sendManual()" disabled>Отправить за Експи</button>
+        <button class="btn" id="sendNoContextBtn" onclick="sendManual(false)" disabled>Отправить без контекста</button>
+      </div>
+      <div class="hint">
+        <span id="modeHint">Автоответ ИИ активен. Нажми «Stop AI in chat», чтобы отвечать только вручную.</span>
+        <span>Ctrl + Enter — отправить</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("token")) {
+      localStorage.setItem("expi_web_token", urlParams.get("token"));
+      history.replaceState({}, "", window.location.pathname);
+    }
+
+    let apiToken = localStorage.getItem("expi_web_token") || "";
+    let selectedUserId = null;
+    let lastMsgId = 0;
+    let usersCache = [];
+    let knownUserModes = null;
+    let promptDirty = false;
+    let runtimeCfg = null;
+    let activePresetEditKey = "canon";
+    let activeSystemPromptKey = "";
+    const systemPromptLabels = {
+      custom_prompt_moderation: "Проверка личного промпта",
+      inactivity_nudge: "Инициатива после тишины",
+      pending_grumble: "Ворчание, если не ответили",
+      return_grumble: "Ворчание при возвращении",
+      end_retry: "Повтор ответа вместо END",
+      rp_action_pet: "Ролевое действие: погладить",
+      feed_decision: "Оценка еды и напитка",
+      feed_accepted_outcome: "Результат: согласился на еду",
+      feed_forced_outcome: "Результат: заставили поесть",
+      feed_refused_outcome: "Результат: отказался от еды",
+    };
+    let refreshRunning = false;
+    let refreshQueued = false;
+    let refreshQueuedScroll = false;
+
+    function authHeaders() {
+      const h = { "Content-Type": "application/json" };
+      if (apiToken) h["Authorization"] = "Bearer " + apiToken;
+      return h;
+    }
+
+    function logout() {
+      localStorage.removeItem("expi_web_token");
+      apiToken = "";
+      document.getElementById("authOverlay").style.display = "flex";
+      document.getElementById("tokenInput").value = "";
+    }
+
+    function saveToken() {
+      apiToken = document.getElementById("tokenInput").value.trim();
+      localStorage.setItem("expi_web_token", apiToken);
+      document.getElementById("authOverlay").style.display = "none";
+      refreshAll();
+    }
+
+    async function apiFetch(url, options = {}) {
+      const bodyIsFormData = options.body instanceof FormData;
+      const baseHeaders = bodyIsFormData
+        ? (apiToken ? { "Authorization": "Bearer " + apiToken } : {})
+        : authHeaders();
+      options.headers = Object.assign({}, baseHeaders, options.headers || {});
+      const resp = await fetch(url, options);
+      if (resp.status === 401) {
+        document.getElementById("authOverlay").style.display = "flex";
+        throw new Error("Unauthorized");
+      }
+      return resp;
+    }
+
+    function fmtTime(isoStr) {
+      if (!isoStr) return "";
+      const parts = isoStr.split("T");
+      if (parts.length < 2) return isoStr;
+      return parts[0].slice(5) + " " + parts[1].slice(0, 5);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function getPresetDesc(mode) {
+      if (runtimeCfg && runtimeCfg.presets && runtimeCfg.presets[mode]) {
+        return runtimeCfg.presets[mode].description || "";
+      }
+      return "";
+    }
+
+    function showModeChangeToast(chat) {
+      const stack = document.getElementById("toastStack");
+      const el = document.createElement("div");
+      el.className = "notify-toast";
+      el.innerHTML = `
+        <div class="notify-toast-head">
+          <span>⚡ Смена режима пользователя</span>
+          <button class="btn" style="padding:2px 7px;font-size:11px;" onclick="this.closest('.notify-toast').remove()">✕</button>
+        </div>
+        <div>
+          <strong>${escapeHtml(chat.title)}</strong> переключил режим на
+          <span class="pill-mode">${escapeHtml(chat.prompt_label || chat.prompt_mode)}</span>
+        </div>
+        <div class="notify-toast-actions">
+          <button class="btn btn-accent" style="padding:4px 10px;font-size:12px;" onclick="selectUser(${chat.user_id}); this.closest('.notify-toast').remove();">
+            Открыть чат
+          </button>
+        </div>
+      `;
+      stack.appendChild(el);
+      setTimeout(() => {
+        if (el.parentNode) el.remove();
+      }, 9000);
+    }
+
+    function populateModeDropdown(presets) {
+      const sel = document.getElementById("promptModeSelect");
+      const prev = sel.value || "canon";
+      const order = ["canon", "feral", "cheerful", "affectionate", "custom"];
+      const keys = [...order.filter(k => presets && presets[k]), ...Object.keys(presets || {}).filter(k => !order.includes(k))];
+      sel.innerHTML = keys.map(k =>
+        `<option value="${escapeHtml(k)}">${escapeHtml(presets[k].label || k)}</option>`
+      ).join("");
+      sel.value = presets && presets[prev] ? prev : (keys[0] || "canon");
+    }
+
+    async function loadRuntimeConfig() {
+      const resp = await apiFetch("/api/config");
+      const data = await resp.json();
+      runtimeCfg = data.config || null;
+      if (runtimeCfg && runtimeCfg.presets) {
+        populateModeDropdown(runtimeCfg.presets);
+        if (selectedUserId !== null) {
+          const cur = usersCache.find(x => x.user_id === selectedUserId);
+          if (cur) syncPromptControlsFromUser(cur, false);
+        }
+      }
+    }
+
+    function openSettingsDrawer() {
+      if (!runtimeCfg) return;
+      document.getElementById("cfgTemp").value = runtimeCfg.temperature ?? 0.85;
+      document.getElementById("cfgModels").value = (runtimeCfg.models || []).join(", ");
+      document.getElementById("cfgTokens").value = runtimeCfg.max_output_tokens ?? 200;
+      document.getElementById("cfgMemory").value = runtimeCfg.memory_limit ?? 5;
+      document.getElementById("cfgBaseCore").value = runtimeCfg.base_persona_core || "";
+      runtimeCfg.system_prompts = runtimeCfg.system_prompts || {};
+      document.getElementById("settingsStatus").textContent = "";
+
+      const pSel = document.getElementById("presetEditSelect");
+      const presets = runtimeCfg.presets || {};
+      const keys = Object.keys(presets);
+      pSel.innerHTML = keys.map(k =>
+        `<option value="${escapeHtml(k)}">${escapeHtml(presets[k].label || k)} (${escapeHtml(k)})</option>`
+      ).join("");
+      activePresetEditKey = presets[activePresetEditKey] ? activePresetEditKey : (keys[0] || "canon");
+      pSel.value = activePresetEditKey;
+      loadPresetFormFields(activePresetEditKey);
+
+      const systemPromptSelect = document.getElementById("systemPromptSelect");
+      const systemPromptKeys = Object.keys(runtimeCfg.system_prompts);
+      systemPromptSelect.innerHTML = systemPromptKeys.map(key =>
+        `<option value="${escapeHtml(key)}">${escapeHtml(systemPromptLabels[key] || key)}</option>`
+      ).join("");
+      activeSystemPromptKey = systemPromptKeys.includes(activeSystemPromptKey) ? activeSystemPromptKey : (systemPromptKeys[0] || "");
+      systemPromptSelect.value = activeSystemPromptKey;
+      loadSystemPromptFields(activeSystemPromptKey);
+
+      document.getElementById("settingsDrawer").classList.add("open");
+    }
+
+    function closeSettingsDrawer() {
+      document.getElementById("settingsDrawer").classList.remove("open");
+    }
+
+    function onDrawerBackdropClick(e) {
+      if (e.target.id === "settingsDrawer") {
+        closeSettingsDrawer();
+      }
+    }
+
+    function stashCurrentPresetEditFields() {
+      if (!runtimeCfg || !runtimeCfg.presets || !runtimeCfg.presets[activePresetEditKey]) return;
+      runtimeCfg.presets[activePresetEditKey].label =
+        document.getElementById("cfgPresetLabel").value.trim() || runtimeCfg.presets[activePresetEditKey].label;
+      runtimeCfg.presets[activePresetEditKey].description =
+        document.getElementById("cfgPresetDesc").value.trim();
+      runtimeCfg.presets[activePresetEditKey].instructions =
+        document.getElementById("cfgPresetInstructions").value;
+    }
+
+    function loadPresetFormFields(key) {
+      if (!runtimeCfg || !runtimeCfg.presets || !runtimeCfg.presets[key]) return;
+      const p = runtimeCfg.presets[key];
+      document.getElementById("cfgPresetLabel").value = p.label || "";
+      document.getElementById("cfgPresetDesc").value = p.description || "";
+      document.getElementById("cfgPresetInstructions").value = p.instructions || "";
+    }
+
+    function onPresetEditChanged() {
+      stashCurrentPresetEditFields();
+      activePresetEditKey = document.getElementById("presetEditSelect").value;
+      loadPresetFormFields(activePresetEditKey);
+    }
+
+    function stashSystemPromptEdit() {
+      if (!runtimeCfg || !activeSystemPromptKey) return;
+      runtimeCfg.system_prompts[activeSystemPromptKey] = document.getElementById("systemPromptText").value;
+    }
+
+    function loadSystemPromptFields(key) {
+      if (!runtimeCfg || !runtimeCfg.system_prompts || !key) return;
+      activeSystemPromptKey = key;
+      document.getElementById("systemPromptText").value = runtimeCfg.system_prompts[key] || "";
+    }
+
+    function onSystemPromptChanged() {
+      stashSystemPromptEdit();
+      loadSystemPromptFields(document.getElementById("systemPromptSelect").value);
+    }
+
+    function addPromptPreset() {
+      if (!runtimeCfg) return;
+      stashCurrentPresetEditFields();
+      stashSystemPromptEdit();
+      const key = (prompt("Ключ пресета (латиница, цифры, _ или -, до 32 символов):") || "").trim().toLowerCase();
+      if (!/^[a-z0-9_-]{1,32}$/.test(key)) {
+        if (key) alert("Ключ должен содержать только латиницу, цифры, _ или - и быть не длиннее 32 символов.");
+        return;
+      }
+      if (key === "custom" || runtimeCfg.presets[key]) {
+        alert("Такой ключ уже занят или зарезервирован.");
+        return;
+      }
+      const label = (prompt("Название пресета:") || "").trim();
+      if (!label) return;
+      runtimeCfg.presets[key] = { label, description: "", instructions: "" };
+      const select = document.getElementById("presetEditSelect");
+      const option = document.createElement("option");
+      option.value = key;
+      option.textContent = `${label} (${key})`;
+      select.appendChild(option);
+      select.value = key;
+      activePresetEditKey = key;
+      loadPresetFormFields(key);
+      populateModeDropdown(runtimeCfg.presets);
+    }
+
+    async function saveRuntimeSettings() {
+      if (!runtimeCfg) return;
+      stashCurrentPresetEditFields();
+      stashSystemPromptEdit();
+
+      const btn = document.getElementById("saveAllSettingsBtn");
+      btn.disabled = true;
+      document.getElementById("settingsStatus").textContent = "Сохранение...";
+
+      try {
+        const payload = {
+          models: document.getElementById("cfgModels").value,
+          temperature: Number(document.getElementById("cfgTemp").value),
+          max_output_tokens: Number(document.getElementById("cfgTokens").value),
+          memory_limit: Number(document.getElementById("cfgMemory").value),
+          base_persona_core: document.getElementById("cfgBaseCore").value,
+          presets: runtimeCfg.presets,
+          system_prompts: runtimeCfg.system_prompts,
+        };
+        const resp = await apiFetch("/api/config", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          document.getElementById("settingsStatus").textContent = "Ошибка: " + (data.error || resp.statusText);
+          return;
+        }
+        runtimeCfg = data.config;
+        populateModeDropdown(runtimeCfg.presets);
+        document.getElementById("settingsStatus").textContent = "Применено на лету!";
+        await refreshAll(false);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function onPromptModeChanged() {
+      promptDirty = true;
+      const mode = document.getElementById("promptModeSelect").value;
+      document.getElementById("promptDesc").textContent = getPresetDesc(mode);
+      const box = document.getElementById("customPromptBox");
+      if (mode === "custom") {
+        box.classList.add("visible");
+      } else {
+        box.classList.remove("visible");
+      }
+    }
+
+    function syncPromptControlsFromUser(cur, force = false) {
+      if (!cur) return;
+      if (promptDirty && !force) return;
+
+      const modeSel = document.getElementById("promptModeSelect");
+      const customInp = document.getElementById("customPromptInput");
+      modeSel.value = cur.prompt_mode || "canon";
+      customInp.value = cur.custom_prompt || "";
+      document.getElementById("promptDesc").textContent = getPresetDesc(modeSel.value);
+
+      const box = document.getElementById("customPromptBox");
+      if (modeSel.value === "custom") {
+        box.classList.add("visible");
+      } else {
+        box.classList.remove("visible");
+      }
+    }
+
+    async function savePromptConfig() {
+      if (selectedUserId === null) return;
+      const cur = usersCache.find(x => x.user_id === selectedUserId);
+      if (!cur || !cur.user_id) {
+        alert("Не найден user_id пользователя.");
+        return;
+      }
+
+      const mode = document.getElementById("promptModeSelect").value;
+      const customPrompt = document.getElementById("customPromptInput").value;
+
+      const btn1 = document.getElementById("savePromptBtn");
+      const btn2 = document.getElementById("saveCustomPromptBtn");
+      btn1.disabled = true;
+      btn2.disabled = true;
+
+      try {
+        const resp = await apiFetch("/api/prompt", {
+          method: "POST",
+          body: JSON.stringify({
+            user_id: cur.user_id,
+            prompt_mode: mode,
+            custom_prompt: customPrompt
+          })
+        });
+        if (!resp.ok) {
+          const err = await resp.json();
+          alert("Ошибка сохранения режима: " + (err.error || resp.statusText));
+          return;
+        }
+        promptDirty = false;
+        if (knownUserModes) {
+          knownUserModes.set(selectedUserId, `${mode}:${customPrompt.trim()}`);
+        }
+        await refreshAll(true);
+      } finally {
+        btn1.disabled = false;
+        btn2.disabled = false;
+      }
+    }
+
+    function updateTopbarState(cur) {
+      const titleEl = document.getElementById("userTitle");
+      const subEl = document.getElementById("userSub");
+      const toggleBtn = document.getElementById("toggleAiBtn");
+      const nudgeBtn = document.getElementById("nudgeNowBtn");
+      const initiativeBtn = document.getElementById("initiativeToggleBtn");
+      const filterBtn = document.getElementById("filterToggleBtn");
+      const modeHint = document.getElementById("modeHint");
+
+      if (!cur) return;
+      const modeBadge = `<span class="pill-mode">Юзер: ${escapeHtml(cur.prompt_label || "Каноничный")}</span>`;
+      const pausedBadge = cur.ai_paused
+        ? `<span class="pill-paused">AI PAUSED • РУЧНОЙ РЕЖИМ</span>`
+        : "";
+      const initiativeEnabled = cur.initiative_enabled !== false;
+      initiativeBtn.disabled = false;
+      initiativeBtn.textContent = initiativeEnabled ? "🚫 Запретить инициативу" : "✅ Разрешить инициативу";
+      initiativeBtn.className = initiativeEnabled ? "btn btn-danger" : "btn btn-resume";
+      const filterEnabled = cur.filter_enabled !== false;
+      filterBtn.disabled = false;
+      filterBtn.textContent = filterEnabled ? "🚫 Запретить фильтрацию" : "✅ Включить фильтрацию";
+      filterBtn.className = filterEnabled ? "btn btn-danger" : "btn btn-resume";
+
+      titleEl.innerHTML = `${escapeHtml(cur.title)} ${modeBadge} ${pausedBadge}`;
+
+      if (cur.ai_paused || !initiativeEnabled) {
+        nudgeBtn.disabled = true;
+        nudgeBtn.title = cur.ai_paused
+          ? "Сначала возобнови ИИ для этого пользователя"
+          : "Сначала разреши инициативу для этого пользователя";
+      } else {
+        nudgeBtn.disabled = false;
+        nudgeBtn.title = "Проверить инициативу прямо сейчас";
+      }
+
+      if (cur.ai_paused) {
+        toggleBtn.textContent = "Resume AI in chat";
+        toggleBtn.className = "btn btn-resume";
+        modeHint.textContent = "ИИ остановлен для этого пользователя — отвечаешь ему вручную.";
+      } else {
+        toggleBtn.textContent = "Stop AI in chat";
+        toggleBtn.className = "btn btn-stop";
+        modeHint.textContent = `Автоответ ИИ активен (личный режим юзера: ${cur.prompt_label || "Каноничный"}).`;
+      }
+
+      subEl.textContent =
+        `user_id=${cur.user_id || "?"} • Сообщений: ${cur.total_messages} • Память LLM: ${cur.active_memory_turns}`;
+      const initiativeTimer = document.getElementById("initiativeTimer");
+      initiativeTimer.hidden = false;
+      initiativeTimer.dataset.nudgeDue = cur.nudge_due_at || "";
+      initiativeTimer.dataset.initiativeEnabled = String(initiativeEnabled);
+      updateNudgeCountdowns();
+    }
+
+    async function loadUsers() {
+      const resp = await apiFetch("/api/users");
+      const data = await resp.json();
+      const nextUsers = data.users || [];
+
+      if (knownUserModes === null) {
+        knownUserModes = new Map();
+        for (const c of nextUsers) {
+          knownUserModes.set(c.user_id, `${c.prompt_mode}:${c.custom_prompt || ""}`);
+        }
+      } else {
+        for (const c of nextUsers) {
+          const sig = `${c.prompt_mode}:${c.custom_prompt || ""}`;
+          const prevSig = knownUserModes.get(c.user_id);
+          if (prevSig !== undefined && prevSig !== sig) {
+            showModeChangeToast(c);
+          }
+          knownUserModes.set(c.user_id, sig);
+        }
+      }
+
+      usersCache = nextUsers;
+      renderUserList();
+    }
+
+    function renderUserList() {
+      const list = document.getElementById("userList");
+      if (!usersCache.length) {
+        list.innerHTML = '<div class="empty-state" style="padding:24px;">Пока ни одного сообщения в базе.</div>';
+        return;
+      }
+
+      list.innerHTML = usersCache.map(c => {
+        const active = c.user_id === selectedUserId ? "active" : "";
+        const prefix = c.last_role === "model" ? "Експи: " : "";
+        const pausedTag = c.ai_paused ? `<span class="pill-paused">AI PAUSED</span>` : "";
+        const modeTag = `<span class="pill-mode">${escapeHtml(c.prompt_label || "Каноничный")}</span>`;
+        return `
+          <div class="chat-item ${active}" onclick="selectUser(${c.user_id})">
+            <div class="chat-top">
+              <div class="chat-title">${escapeHtml(c.title)}</div>
+              <div class="chat-time">${escapeHtml(fmtTime(c.last_at))}</div>
+            </div>
+            <div class="chat-preview">${escapeHtml(prefix + c.last_content)}</div>
+            <div class="chat-meta">
+              <span>user_id: ${c.user_id}</span>
+              <span>Всего: ${c.total_messages}</span>
+              ${modeTag}
+              ${pausedTag}
+            </div>
+            <div class="chat-nudge-timer" data-nudge-due="${escapeHtml(c.nudge_due_at || "")}" data-initiative-enabled="${c.initiative_enabled !== false}"></div>
+          </div>
+        `;
+      }).join("");
+      updateNudgeCountdowns();
+
+      if (selectedUserId !== null) {
+        const cur = usersCache.find(x => x.user_id === selectedUserId);
+        updateTopbarState(cur);
+        syncPromptControlsFromUser(cur, false);
+      }
+    }
+
+    async function selectUser(userId) {
+      selectedUserId = userId;
+      lastMsgId = 0;
+      promptDirty = false;
+      document.getElementById("messagesBox").innerHTML = "";
+      document.getElementById("replyInput").disabled = false;
+      document.getElementById("imgSelect").disabled = false;
+      document.getElementById("uploadImageBtn").disabled = false;
+      document.getElementById("uploadVideoBtn").disabled = false;
+      document.getElementById("sendBtn").disabled = false;
+      document.getElementById("sendNoContextBtn").disabled = false;
+      document.getElementById("clearBtn").disabled = false;
+      document.getElementById("clearstBtn").disabled = false;
+      document.getElementById("toggleAiBtn").disabled = false;
+      document.getElementById("filterToggleBtn").disabled = false;
+      document.getElementById("promptModeSelect").disabled = false;
+      document.getElementById("customPromptInput").disabled = false;
+      document.getElementById("savePromptBtn").disabled = false;
+      document.getElementById("saveCustomPromptBtn").disabled = false;
+
+      const cur = usersCache.find(x => x.user_id === userId);
+      if (cur) {
+        syncPromptControlsFromUser(cur, true);
+      }
+
+      renderUserList();
+      await pollMessages(true);
+    }
+
+    async function toggleAiPause() {
+      if (selectedUserId === null) return;
+      const cur = usersCache.find(x => x.user_id === selectedUserId);
+      const nextPaused = cur ? !cur.ai_paused : true;
+
+      const btn = document.getElementById("toggleAiBtn");
+      btn.disabled = true;
+      try {
+        await apiFetch("/api/pause", {
+          method: "POST",
+          body: JSON.stringify({
+            user_id: selectedUserId,
+            paused: nextPaused
+          })
+        });
+        await refreshAll(true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function toggleUserFilter() {
+      if (selectedUserId === null) return;
+      const current = usersCache.find(x => x.user_id === selectedUserId);
+      if (!current) return;
+      const btn = document.getElementById("filterToggleBtn");
+      btn.disabled = true;
+      try {
+        const resp = await apiFetch("/api/filter", {
+          method: "POST",
+          body: JSON.stringify({ user_id: selectedUserId, enabled: current.filter_enabled === false })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          alert(data.error || "Не удалось изменить фильтрацию.");
+          return;
+        }
+        await refreshAll(true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function sendGlobalAnnouncement() {
+      const message = prompt("Текст системного оповещения для всех пользователей:");
+      if (message === null || !message.trim()) return;
+      const users = [...new Set(usersCache.map(chat => chat.user_id).filter(Boolean))];
+      if (!users.length) {
+        alert("Пока нет пользователей для рассылки.");
+        return;
+      }
+      if (!confirm(`Отправить это оповещение ${users.length} пользователям?`)) return;
+
+      const button = document.querySelector('.topbar-actions button[onclick="sendGlobalAnnouncement()"]');
+      button.disabled = true;
+      try {
+        const resp = await apiFetch("/api/announcement", {
+          method: "POST",
+          body: JSON.stringify({ text: message.trim() })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          alert(data.error || "Не удалось выполнить рассылку.");
+          return;
+        }
+        alert(`Оповещение отправлено: ${data.sent} из ${data.total}. Ошибок: ${data.failed}.`);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function triggerNudgeNow() {
+      if (selectedUserId === null) return;
+      const btn = document.getElementById("nudgeNowBtn");
+      btn.disabled = true;
+      btn.textContent = "⚡ Проверяю...";
+      try {
+        const resp = await apiFetch("/api/nudge", {
+          method: "POST",
+          body: JSON.stringify({ user_id: selectedUserId })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          alert(data.error || "Не удалось запустить инициативу.");
+        } else if (data.sent) {
+        alert("Експи проявил инициативу и написал пользователю.");
+        } else if (data.reason === "none") {
+          alert("Експи решил промолчать (NONE). Проверка прошла.");
+        } else {
+          alert("Проверка отменена: пользователь уже написал.");
+        }
+        await refreshAll(true);
+      } finally {
+        btn.textContent = "⚡ Пнуть сейчас";
+        const cur = usersCache.find(x => x.user_id === selectedUserId);
+        btn.disabled = !cur || cur.ai_paused || cur.initiative_enabled === false;
+      }
+    }
+
+    async function toggleInitiative() {
+      if (selectedUserId === null) return;
+      const cur = usersCache.find(x => x.user_id === selectedUserId);
+      if (!cur) return;
+      const btn = document.getElementById("initiativeToggleBtn");
+      btn.disabled = true;
+      try {
+        const resp = await apiFetch("/api/initiative", {
+          method: "POST",
+          body: JSON.stringify({
+            user_id: selectedUserId,
+            enabled: cur.initiative_enabled === false
+          })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          alert(data.error || "Не удалось изменить настройку инициативы.");
+          return;
+        }
+        await refreshAll(true);
+      } finally {
+        const updated = usersCache.find(x => x.user_id === selectedUserId);
+        btn.disabled = !updated;
+      }
+    }
+
+    async function pollMessages(forceScroll = false) {
+      if (selectedUserId === null) return;
+      const box = document.getElementById("messagesBox");
+      const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+
+      const resp = await apiFetch(`/api/messages?user_id=${selectedUserId}&after_id=${lastMsgId}`);
+      const data = await resp.json();
+      const msgs = data.messages || [];
+      if (!msgs.length) return;
+
+      const frag = document.createDocumentFragment();
+      for (const m of msgs) {
+        lastMsgId = Math.max(lastMsgId, m.id);
+        const div = document.createElement("div");
+        div.dataset.archiveId = String(m.id);
+        const isManual = m.event_type === "manual_reply" || m.event_type === "manual_reply_no_context";
+        const cls = isManual ? "manual" : (m.event_type || m.role || "unknown");
+        div.className = "msg " + cls;
+
+        const who = m.sender_label || m.role;
+        const imgBadge = m.img_id ? `<span class="badge">IMG:${m.img_id}</span>` : "";
+        const manualBadge = isManual
+          ? `<span class="badge">${m.event_type === "manual_reply_no_context" ? "БЕЗ КОНТЕКСТА" : "РУЧНОЙ"}</span>`
+          : "";
+
+        div.innerHTML = `
+          <div class="msg-head">
+            <span>${escapeHtml(who)}${manualBadge}${imgBadge}</span>
+            <span>${escapeHtml(fmtTime(m.created_at))}</span>
+          </div>
+          <div>${escapeHtml(m.content)}</div>
+        `;
+        let telegramMessageIds = [];
+        try { telegramMessageIds = JSON.parse(m.telegram_message_ids || "[]"); } catch (_) {}
+        if (m.role === "model" && Array.isArray(telegramMessageIds) && telegramMessageIds.length) {
+          const deleteButton = document.createElement("button");
+          deleteButton.className = "delete-telegram-btn";
+          deleteButton.textContent = "Удалить в Telegram";
+          deleteButton.onclick = () => deleteTelegramMessage(m.id, deleteButton);
+          div.appendChild(deleteButton);
+        }
+        if (m.image_path) {
+          const isVideo = /\.(mp4|mov|m4v)$/i.test(m.image_path);
+          const media = document.createElement(isVideo ? "video" : "img");
+          media.className = isVideo ? "message-video" : "message-image";
+          if (isVideo) {
+            media.controls = true;
+            media.preload = "metadata";
+          } else {
+            media.alt = "Изображение из сообщения";
+            media.loading = "lazy";
+          }
+          apiFetch(`/api/images/${m.id}`).then(async (imageResp) => {
+            if (imageResp.ok) media.src = URL.createObjectURL(await imageResp.blob());
+          }).catch(() => {});
+          div.appendChild(media);
+        }
+        frag.appendChild(div);
+      }
+
+      box.appendChild(frag);
+      if (forceScroll || nearBottom) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    async function syncTelegramDeleteButtons() {
+      if (selectedUserId === null) return;
+      const resp = await apiFetch(`/api/messages?user_id=${selectedUserId}&tail=1`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      for (const message of (data.messages || [])) {
+        if (message.role !== "model") continue;
+        let telegramIds = [];
+        try { telegramIds = JSON.parse(message.telegram_message_ids || "[]"); } catch (_) {}
+        if (!Array.isArray(telegramIds) || !telegramIds.length) continue;
+        const messageEl = document.querySelector(`[data-archive-id="${message.id}"]`);
+        if (!messageEl || messageEl.querySelector(".delete-telegram-btn")) continue;
+        const button = document.createElement("button");
+        button.className = "delete-telegram-btn";
+        button.textContent = "Удалить в Telegram";
+        button.onclick = () => deleteTelegramMessage(message.id, button);
+        messageEl.appendChild(button);
+      }
+    }
+
+    async function deleteTelegramMessage(archiveId, button) {
+      if (selectedUserId === null || !confirm("Удалить это сообщение у пользователя в Telegram? В архиве панели оно останется.")) return;
+      button.disabled = true;
+      try {
+        const resp = await apiFetch(`/api/messages/${archiveId}/delete-telegram`, {
+          method: "POST",
+          body: JSON.stringify({ user_id: selectedUserId })
+        });
+        const result = await resp.json();
+        if (!resp.ok) {
+          alert("Ошибка: " + (result.error || resp.statusText));
+          button.disabled = false;
+          return;
+        }
+        button.textContent = "Удалено в Telegram";
+        button.disabled = true;
+      } catch (error) {
+        button.disabled = false;
+        alert("Ошибка удаления: " + error);
+      }
+    }
+
+    async function sendManual(addToContext = true) {
+      if (selectedUserId === null) return;
+      const input = document.getElementById("replyInput");
+      const imgSel = document.getElementById("imgSelect");
+      const uploadInput = document.getElementById("uploadImageInput");
+      const videoInput = document.getElementById("uploadVideoInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const sendNoContextBtn = document.getElementById("sendNoContextBtn");
+
+      const text = input.value.trim();
+      const imgId = imgSel.value ? Number(imgSel.value) : null;
+      const uploadedImage = uploadInput.files && uploadInput.files[0];
+      const uploadedVideo = videoInput.files && videoInput.files[0];
+      if (!text && !imgId && !uploadedImage && !uploadedVideo) return;
+      if (uploadedImage && uploadedVideo) {
+        alert("За раз можно прикрепить фото или видео.");
+        return;
+      }
+
+      sendBtn.disabled = true;
+      sendNoContextBtn.disabled = true;
+      try {
+        let body;
+        if (uploadedImage || uploadedVideo) {
+          body = new FormData();
+          body.append("user_id", String(selectedUserId));
+          body.append("text", text);
+          body.append(uploadedVideo ? "video" : "image", uploadedVideo || uploadedImage);
+          body.append("add_to_context", String(addToContext));
+        } else {
+          body = JSON.stringify({ user_id: selectedUserId, text, img_id: imgId, add_to_context: addToContext });
+        }
+        const resp = await apiFetch("/api/send", {
+          method: "POST",
+          body
+        });
+        const res = await resp.json();
+        if (!resp.ok) {
+          alert("Ошибка: " + (res.error || resp.statusText));
+          return;
+        }
+        input.value = "";
+        imgSel.value = "";
+        uploadInput.value = "";
+        videoInput.value = "";
+        showSelectedImage();
+        showSelectedVideo();
+        await refreshAll(true);
+      } finally {
+        sendBtn.disabled = false;
+        sendNoContextBtn.disabled = selectedUserId === null;
+        input.focus();
+      }
+    }
+
+    function showSelectedImage() {
+      const input = document.getElementById("uploadImageInput");
+      const button = document.getElementById("uploadImageBtn");
+      const file = input.files && input.files[0];
+      button.textContent = file ? `📎 ${file.name}` : "📎 Фото с ПК";
+    }
+
+    function showSelectedVideo() {
+      const input = document.getElementById("uploadVideoInput");
+      const button = document.getElementById("uploadVideoBtn");
+      const file = input.files && input.files[0];
+      button.textContent = file ? `🎬 ${file.name}` : "🎬 Видео с ПК";
+    }
+
+    async function clearSelectedContext() {
+      if (selectedUserId === null) return;
+      if (!confirm("Очистить память експи этого пользователя и отправить ему «Експи завершил диалог»?")) return;
+      await apiFetch("/api/clear", {
+        method: "POST",
+        body: JSON.stringify({ user_id: selectedUserId })
+      });
+      await refreshAll(true);
+    }
+    async function clearstSelectedContext() {
+      if (selectedUserId === null) return;
+      if (!confirm("Очистить память експи этого пользователя?")) return;
+      await apiFetch("/api/stealsclear", {
+        method: "POST",
+        body: JSON.stringify({ user_id: selectedUserId })
+      });
+      await refreshAll(true);
+    }
+    async function refreshAll(forceScroll = false) {
+      if (refreshRunning) {
+        refreshQueued = true;
+        refreshQueuedScroll = refreshQueuedScroll || forceScroll;
+        return;
+      }
+      refreshRunning = true;
+      const dot = document.getElementById("liveDot");
+      try {
+        if (!runtimeCfg) {
+          await loadRuntimeConfig();
+        }
+        await loadUsers();
+        await pollMessages(forceScroll);
+        dot.classList.remove("offline");
+      } catch (e) {
+        dot.classList.add("offline");
+      } finally {
+        refreshRunning = false;
+        if (refreshQueued) {
+          const shouldScroll = refreshQueuedScroll;
+          refreshQueued = false;
+          refreshQueuedScroll = false;
+          queueMicrotask(() => refreshAll(shouldScroll));
+        }
+      }
+    }
+
+    function nudgeCountdownText(dueAt) {
+      const initiativeTimer = document.getElementById("initiativeTimer");
+      if (initiativeTimer.dataset.initiativeEnabled === "false") return "инициатива запрещена";
+      if (!dueAt) return "ожидает следующего сообщения";
+      const dueMs = Date.parse(dueAt);
+      if (!Number.isFinite(dueMs)) return "таймер недоступен";
+      const leftSeconds = Math.max(0, Math.ceil((dueMs - Date.now()) / 1000));
+      if (leftSeconds === 0) return "инициатива запускается…";
+      const hours = Math.floor(leftSeconds / 3600);
+      const minutes = Math.floor((leftSeconds % 3600) / 60);
+      const seconds = leftSeconds % 60;
+      return hours > 0
+        ? `${hours}ч ${String(minutes).padStart(2, "0")}м`
+        : `${minutes}м ${String(seconds).padStart(2, "0")}с`;
+    }
+
+    function updateNudgeCountdowns() {
+      document.querySelectorAll("[data-nudge-due]").forEach((el) => {
+        const value = el.dataset.initiativeEnabled === "false"
+          ? "инициатива запрещена"
+          : nudgeCountdownText(el.dataset.nudgeDue);
+        el.textContent = el.id === "initiativeTimer"
+          ? `До инициативы Експи: ${value}`
+          : `До инициативы: ${value}`;
+      });
+    }
+
+    document.getElementById("replyInput").addEventListener("keydown", (e) => {
+      if (e.ctrlKey && e.key === "Enter") {
+        e.preventDefault();
+        sendManual();
+      }
+    });
+
+    let updateSocket = null;
+    let socketRetryMs = 1000;
+
+    function connectUpdates() {
+      const scheme = window.location.protocol === "https:" ? "wss:" : "ws:";
+      updateSocket = new WebSocket(`${scheme}//${window.location.host}/ws`);
+      updateSocket.onopen = () => {
+        socketRetryMs = 1000;
+        updateSocket.send(JSON.stringify({ token: localStorage.getItem("expi_web_token") || "" }));
+      };
+      updateSocket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === "connected") refreshAll(true);
+          else if (data.type === "unauthorized") refreshAll(true);
+          else if (data.type === "update") {
+            refreshAll(false).then(syncTelegramDeleteButtons).catch(() => {});
+          }
+        } catch (_) {}
+      };
+      updateSocket.onclose = () => {
+        document.getElementById("liveDot").classList.add("offline");
+        setTimeout(connectUpdates, socketRetryMs);
+        socketRetryMs = Math.min(socketRetryMs * 2, 15000);
+      };
+      updateSocket.onerror = () => updateSocket.close();
+    }
+
+    setInterval(() => {
+      if (updateSocket && updateSocket.readyState === WebSocket.OPEN) {
+        updateSocket.send(JSON.stringify({ type: "ping" }));
+      }
+    }, 20000);
+    setInterval(updateNudgeCountdowns, 1000);
+    connectUpdates();
+  </script>
+</body>
+</html>
